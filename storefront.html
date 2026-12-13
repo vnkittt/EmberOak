@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ember &amp; Oak Coffee</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#faf6f1;--surface:#fff;--text:#2b1d14;--muted:#7a6a5e;--accent:#b5541c;--accent-text:#fff;--border:#e6dccf;--chip:#f0e6d8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1b1410;--surface:#261c16;--text:#f3e9de;--muted:#b3a393;--accent:#e07a3c;--accent-text:#1b1410;--border:#3a2d24;--chip:#33271f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1b1410;--surface:#261c16;--text:#f3e9de;--muted:#b3a393;--accent:#e07a3c;--accent-text:#1b1410;--border:#3a2d24;--chip:#33271f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,"Times New Roman",serif}
+button,input,select{font:inherit;color:inherit}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--border);z-index:5;display:flex;align-items:center;justify-content:space-between;padding:14px 20px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+h1{font-size:1.3rem;margin:0}
+.btn{background:var(--accent);color:var(--accent-text);border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:bold}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hero{padding:28px 20px 8px;max-width:1000px;margin:auto}
+.hero p{color:var(--muted);margin:4px 0 0}
+.tools{display:flex;flex-wrap:wrap;gap:10px;max-width:1000px;margin:16px auto;padding:0 20px}
+.tools input,.tools select{padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.tools input{flex:1;min-width:160px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.chip{border:1px solid var(--border);background:var(--chip);border-radius:20px;padding:5px 14px;cursor:pointer}
+.chip.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;max-width:1000px;margin:0 auto 40px;padding:0 20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.pic{font-size:3.2rem;text-align:center;background:var(--chip);border-radius:8px;padding:14px 0}
+.card h3{margin:6px 0 0;font-size:1.05rem}
+.card small{color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:8px}
+.price{font-weight:bold;font-size:1.1rem}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+#scrim.open{display:block}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);background:var(--surface);z-index:30;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+aside.open{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)}
+.dh h2{margin:0;font-size:1.15rem}
+.dbody{flex:1;overflow:auto;padding:12px 20px}
+.item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.item .e{font-size:1.8rem}
+.item .n{flex:1}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:26px;height:26px;border-radius:50%;border:1px solid var(--border);background:var(--chip);cursor:pointer}
+.foot{padding:16px 20px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.line{display:flex;justify-content:space-between}
+.promo{display:flex;gap:6px}
+.promo input,.form input{flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.form{display:flex;flex-direction:column;gap:10px}
+.msg{font-size:.85rem;color:var(--muted)}
+.err{color:#c0392b}
+.done{text-align:center;padding:30px 10px}
+.done .big{font-size:3rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>☕ Ember &amp; Oak Coffee</h1>
+  <button class="btn" id="openCart">Cart (<span id="count">0</span>)</button>
+</header>
+<div class="hero"><h2 style="margin:0">Small-batch coffee, roasted weekly</h2><p>Free shipping on orders over $40. Try code <b>EMBER10</b> for 10% off.</p></div>
+<div class="tools">
+  <input id="q" type="search" placeholder="Search products…" aria-label="Search">
+  <select id="sort" aria-label="Sort"><option value="feat">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name A–Z</option></select>
+  <div class="chips" id="chips"></div>
+</div>
+<div class="grid" id="grid"></div>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Cart">
+  <div class="dh"><h2 id="dtitle">Your cart</h2><button class="btn ghost" id="closeCart">Close</button></div>
+  <div class="dbody" id="dbody"></div>
+  <div class="foot" id="dfoot"></div>
+</aside>
+
+<script>
+const PRODUCTS=[
+{id:1,name:"Sunrise Blend",cat:"Beans",price:14.5,e:"🫘",d:"Bright, citrusy medium roast."},
+{id:2,name:"Midnight Dark",cat:"Beans",price:15.0,e:"🌑",d:"Bold, smoky, cocoa finish."},
+{id:3,name:"Ethiopia Single Origin",cat:"Beans",price:19.0,e:"🌸",d:"Floral with blueberry notes."},
+{id:4,name:"Pour-Over Kettle",cat:"Gear",price:42.0,e:"🫖",d:"Gooseneck, stainless steel."},
+{id:5,name:"Burr Grinder",cat:"Gear",price:58.0,e:"⚙️",d:"Hand-crank, 30 settings."},
+{id:6,name:"Ceramic Mug",cat:"Gear",price:16.0,e:"☕",d:"Handmade, 12 oz."},
+{id:7,name:"Oat Cookies (6)",cat:"Treats",price:9.0,e:"🍪",d:"Baked fresh, pairs with dark roast."},
+{id:8,name:"Cold Brew Kit",cat:"Gear",price:27.0,e:"🧊",d:"Makes 1 liter concentrate."}];
+const $=s=>document.querySelector(s);
+const money=n=>"$"+n.toFixed(2);
+let cat="All",cart={},promo=null,view="cart";
+try{const s=localStorage.getItem("eo-cart");if(s)cart=JSON.parse(s)||{}}catch(e){}
+const save=()=>{try{localStorage.setItem("eo-cart",JSON.stringify(cart))}catch(e){}};
+
+function renderChips(){
+  const cats=["All",...new Set(PRODUCTS.map(p=>p.cat))];
+  $("#chips").innerHTML=cats.map(c=>`<button class="chip ${c===cat?"on":""}" data-c="${c}">${c}</button>`).join("");
+}
+function renderGrid(){
+  const q=$("#q").value.trim().toLowerCase(),s=$("#sort").value;
+  let list=PRODUCTS.filter(p=>(cat==="All"||p.cat===cat)&&(p.name+p.d).toLowerCase().includes(q));
+  if(s==="lo")list.sort((a,b)=>a.price-b.price);
+  if(s==="hi")list.sort((a,b)=>b.price-a.price);
+  if(s==="az")list.sort((a,b)=>a.name.localeCompare(b.name));
+  $("#grid").innerHTML=list.length?list.map(p=>`<div class="card"><div class="pic">${p.e}</div><h3>${p.name}</h3><small>${p.d}</small><div class="row"><span class="price">${money(p.price)}</span><button class="btn" data-add="${p.id}">Add</button></div></div>`).join(""):`<div class="empty">No products match your search.</div>`;
+}
+function totals(){
+  const sub=Object.entries(cart).reduce((t,[id,n])=>t+PRODUCTS.find(p=>p.id==id).price*n,0);
+  const disc=promo?sub*0.1:0, after=sub-disc;
+  const ship=sub===0||after>=40?0:5.95;
+  return{sub,disc,ship,total:after+ship};
+}
+function renderCart(){
+  const n=Object.values(cart).reduce((a,b)=>a+b,0);
+  $("#count").textContent=n;
+  if(view==="done")return;
+  const ids=Object.keys(cart);
+  if(view==="cart"){
+    $("#dtitle").textContent="Your cart";
+    $("#dbody").innerHTML=ids.length?ids.map(id=>{const p=PRODUCTS.find(x=>x.id==id);return `<div class="item"><span class="e">${p.e}</span><div class="n"><b>${p.name}</b><br><small>${money(p.price)}</small></div><div class="qty"><button data-dec="${id}" aria-label="Decrease">−</button><span>${cart[id]}</span><button data-inc="${id}" aria-label="Increase">+</button></div></div>`}).join(""):`<p class="empty">Your cart is empty.</p>`;
+    const t=totals();
+    $("#dfoot").innerHTML=`<div class="promo"><input id="pc" placeholder="Promo code" value="${promo||""}"><button class="btn ghost" id="applyPc">Apply</button></div><div class="msg" id="pmsg">${promo?"EMBER10 applied: 10% off":""}</div>
+    <div class="line"><span>Subtotal</span><span>${money(t.sub)}</span></div>
+    ${t.disc?`<div class="line"><span>Discount</span><span>−${money(t.disc)}</span></div>`:""}
+    <div class="line"><span>Shipping</span><span>${t.ship?money(t.ship):"Free"}</span></div>
+    <div class="line"><b>Total</b><b>${money(t.total)}</b></div>
+    <button class="btn" id="toCheckout" ${ids.length?"":"disabled"}>Checkout</button>`;
+  }else{
+    const t=totals();
+    $("#dtitle").textContent="Checkout";
+    $("#dbody").innerHTML=`<div class="form"><input id="fn" placeholder="Full name" autocomplete="name"><input id="fe" type="email" placeholder="Email" autocomplete="email"><input id="fa" placeholder="Shipping address" autocomplete="street-address"><input id="fc" placeholder="Card number (demo only, no real payment)" inputmode="numeric"><div class="msg err" id="ferr"></div></div>`;
+    $("#dfoot").innerHTML=`<div class="line"><b>Total</b><b>${money(t.total)}</b></div><button class="btn" id="place">Place order</button><button class="btn ghost" id="back">Back to cart</button>`;
+  }
+}
+function open(){ $("#drawer").classList.add("open");$("#scrim").classList.add("open") }
+function close(){ $("#drawer").classList.remove("open");$("#scrim").classList.remove("open"); if(view==="done"){view="cart";renderCart()} }
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.c){cat=t.dataset.c;renderChips();renderGrid()}
+  else if(t.dataset.add){cart[t.dataset.add]=(cart[t.dataset.add]||0)+1;save();view="cart";renderCart();t.textContent="Added ✓";setTimeout(()=>t.textContent="Add",900)}
+  else if(t.dataset.inc){cart[t.dataset.inc]++;save();renderCart()}
+  else if(t.dataset.dec){if(--cart[t.dataset.dec]<=0)delete cart[t.dataset.dec];save();renderCart()}
+  else if(t.id==="openCart"){view="cart";renderCart();open()}
+  else if(t.id==="closeCart")close();
+  else if(t.id==="applyPc"){const v=$("#pc").value.trim().toUpperCase();if(v==="EMBER10"){promo=v;renderCart()}else{promo=null;renderCart();$("#pmsg").innerHTML='<span class="err">Invalid code</span>'}}
+  else if(t.id==="toCheckout"){view="checkout";renderCart()}
+  else if(t.id==="back"){view="cart";renderCart()}
+  else if(t.id==="place"){
+    const n=$("#fn").value.trim(),m=$("#fe").value.trim(),a=$("#fa").value.trim(),c=$("#fc").value.replace(/\s/g,"");
+    const err=!n?"Please enter your name.":!/^\S+@\S+\.\S+$/.test(m)?"Please enter a valid email.":!a?"Please enter an address.":!/^\d{12,19}$/.test(c)?"Enter a card number (12–19 digits).":"";
+    if(err){$("#ferr").textContent=err;return}
+    const total=totals().total,ref="EO-"+Math.random().toString(36).slice(2,8).toUpperCase();
+    cart={};promo=null;save();view="done";
+    $("#dtitle").textContent="Order placed";
+    $("#dbody").innerHTML=`<div class="done"><div class="big">🎉</div><h3>Thank you, ${n.replace(/[<>&]/g,"")}!</h3><p>Order <b>${ref}</b> for ${money(total)} is confirmed. A receipt would go to ${m.replace(/[<>&]/g,"")}.</p></div>`;
+    $("#dfoot").innerHTML=`<button class="btn" id="closeCart">Keep shopping</button>`;
+    $("#count").textContent=0;
+  }
+});
+$("#scrim").onclick=close;
+$("#q").oninput=renderGrid;$("#sort").onchange=renderGrid;
+renderChips();renderGrid();renderCart();
+</script>
+</body>
+</html>
